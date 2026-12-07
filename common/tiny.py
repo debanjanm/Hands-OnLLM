@@ -168,3 +168,60 @@ def skip(reason: str) -> None:
 
     print(f"SKIP: {reason}")
     sys.exit(SKIP_EXIT)
+
+
+def packed_dataset(tok, texts: list[str], block_size: int):
+    """Tokenize, append EOS, concatenate, cut into blocks; labels = input_ids (02-hf-basics/04)."""
+    from datasets import Dataset
+
+    ids = [t for x in tok(texts)["input_ids"] for t in x + [tok.eos_token_id]]
+    n = len(ids) // block_size * block_size
+    blocks = [ids[i:i + block_size] for i in range(0, n, block_size)]
+    return Dataset.from_dict({"input_ids": blocks, "labels": [b[:] for b in blocks]})
+
+
+def quiet_training_args(out_dir, **kw):
+    """TrainingArguments for short CPU demos: no logging to disk, no reporting, no saving."""
+    from transformers import TrainingArguments
+
+    base = dict(output_dir=str(out_dir), report_to=[], save_strategy="no", logging_strategy="no",
+                disable_tqdm=True, use_cpu=not torch.cuda.is_available(), seed=0)
+    base.update(kw)
+    return TrainingArguments(**base)
+
+
+# A second domain for the fine-tuning stages: short cooking instructions.
+DOMAIN_B = [
+    "chop the onion and fry it in butter until golden.",
+    "boil the pasta in salted water for ten minutes.",
+    "whisk the eggs with milk and pour into the pan.",
+    "bake the bread at two hundred degrees for half an hour.",
+    "stir the sauce gently and season with salt and pepper.",
+    "slice the tomatoes and add them to the salad.",
+    "simmer the soup on low heat for twenty minutes.",
+    "knead the dough until smooth, then let it rest.",
+]
+
+
+def pretrained_tiny(epochs: int = 30):
+    """The tiny model after a quick pass over CORPUS: a stand-in for a pretrained base."""
+    import tempfile
+
+    from transformers import Trainer
+
+    tok, model = load(real=False)
+    with tempfile.TemporaryDirectory() as out:
+        Trainer(model=model.train(), train_dataset=packed_dataset(tok, CORPUS, 32),
+                args=quiet_training_args(out, num_train_epochs=epochs, per_device_train_batch_size=8,
+                                         learning_rate=3e-3, warmup_steps=0.1)).train()
+    return tok, model.eval()
+
+
+def lm_loss(model, tok, texts: list[str]) -> float:
+    """Mean next-token loss of `model` on `texts` (one forward per text)."""
+    losses = []
+    with torch.no_grad():
+        for t in texts:
+            ids = tok(t, return_tensors="pt")["input_ids"].to(model.device)
+            losses.append(model(input_ids=ids, labels=ids).loss.item())
+    return sum(losses) / len(losses)
