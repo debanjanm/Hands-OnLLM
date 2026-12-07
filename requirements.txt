@@ -4,3 +4,4 @@ transformers>=5.26    # 5.26.0 (units use the `cache=` argument, renamed from pa
 tokenizers>=0.22      # 0.23.3
 datasets>=4.0         # 5.2.0
 accelerate>=1.0       # 1.16.0
+peft>=0.17            # 0.22.0

@@ -1,0 +1,2 @@
+# Optional extras. Units that need them print SKIP when they are missing.
+bitsandbytes>=0.45    # 0.50.2: 4-bit/8-bit weights (04-fine-tuning/03_qlora). Runs on CUDA; recent versions also on CPU, slowly.
