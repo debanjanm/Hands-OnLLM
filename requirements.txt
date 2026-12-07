@@ -1,0 +1,6 @@
+# Tested with the versions in comments (CPU, Python 3.13). GPU-only extras: requirements-gpu.txt.
+torch>=2.6            # 2.15.0
+transformers>=5.26    # 5.26.0 (units use the `cache=` argument, renamed from past_key_values)
+tokenizers>=0.22      # 0.23.3
+datasets>=4.0         # 5.2.0
+accelerate>=1.0       # 1.16.0
